@@ -9,7 +9,9 @@
   "db:generate": "prisma generate",
   "db:migrate": "prisma migrate dev",
   "db:seed": "node prisma/seed.js",
-  "db:studio": "prisma studio"
+  "db:studio": "prisma studio",
+  "test:api": "node scripts/api-test.mjs",
+  "db:reset-admin": "node scripts/reset-admin.mjs"
 },
   "keywords": [],
   "author": "",
