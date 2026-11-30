@@ -30,8 +30,12 @@ const check = (label, cond, detail = "") => {
     console.log(`  ✗ ${label} ${detail}`);
   }
 };
+// MySQL sorts text with a case-insensitive collation (punctuation before digits before letters),
+// so compare with an equivalent collator instead of plain JS string comparison.
+const collator = new Intl.Collator("en", { sensitivity: "base" });
+const cmp = (a, b) => (typeof a === "number" ? a - b : collator.compare(a, b));
 const isSorted = (arr, dir = "asc") =>
-  arr.every((v, i) => i === 0 || (dir === "asc" ? arr[i - 1] <= v : arr[i - 1] >= v));
+  arr.every((v, i) => i === 0 || (dir === "asc" ? cmp(arr[i - 1], v) <= 0 : cmp(arr[i - 1], v) >= 0));
 const lower = (arr) => arr.map((s) => s.toLowerCase());
 const login = async (email, password) =>
   (await call("POST", "/auth/login", { body: { email, password } })).data.token;
@@ -102,11 +106,14 @@ async function run() {
   check("POST /admin/users (owner) -> 201", r.status === 201, JSON.stringify(r.data));
   const ownerId = r.data.user?.id;
   check("DB: owner saved with role OWNER", (await prisma.user.findUnique({ where: { id: ownerId } }))?.role === "OWNER");
+    r = await call("GET", "/admin/users?unassigned=true", { token: admin });
+  check("GET /admin/users?unassigned=true lists the new owner (no store yet)", r.data.users.some((u) => u.id === ownerId) && r.data.users.every((u) => u.role === "OWNER"));
   r = await call("POST", "/admin/users", { token: admin, body: { name: `Test Admin Number ${stamp}`, email: `admin.${stamp}@example.com`, address: "Admin Lane, Pune", password: "Admin@1234", role: "ADMIN" } });
   check("POST /admin/users (admin) -> 201", r.status === 201);
   r = await call("POST", "/admin/users", { token: admin, body: { name: "x", email: "y", address: "", password: "z" } });
   check("POST /admin/users invalid -> 400", r.status === 400);
-
+  r = await call("GET", "/admin/users?unassigned=true", { token: admin });
+  check("owner disappears from ?unassigned=true once they have a store", !r.data.users.some((u) => u.id === ownerId));
   r = await call("POST", "/admin/stores", { token: admin, body: { name: `Test Store ${stamp}`, email: `store.${stamp}@example.com`, address: "Market Road, Pune", ownerId } });
   check("POST /admin/stores -> 201", r.status === 201, JSON.stringify(r.data));
   const storeId = r.data.store?.id;

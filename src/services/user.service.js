@@ -16,13 +16,15 @@ export async function createUser({ name, email, address, password, role }) {
   });
 }
 
-export async function listUsers({ name, email, address, role, sortBy, order }) {
+export async function listUsers({ name, email, address, role, unassigned, sortBy, order }) {
   const where = {
     ...(name && { name: { contains: name } }),
     ...(email && { email: { contains: email } }),
     ...(address && { address: { contains: address } }),
     ...(role && { role }),
+    ...(unassigned && { role: "OWNER", ownedStore: { is: null } }),
   };
+  // ...the findMany below stays exactly as it was
 
   return prisma.user.findMany({
     where,

@@ -30,6 +30,8 @@ export const listUsersQuery = z.object({
   email: searchText,
   address: searchText,
   role: emptyToUndefined(z.enum(["ADMIN", "USER", "OWNER"]).optional()),
+  // ?unassigned=true -> only store owners that don't have a store yet (used by the "add store" form)
+  unassigned: emptyToUndefined(z.enum(["true", "false"]).optional().transform((v) => v === "true")),
   sortBy: emptyToUndefined(z.enum(["name", "email", "address", "role"]).default("name")),
   order: orderField,
 });
